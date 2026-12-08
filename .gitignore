@@ -1,8 +1,3 @@
-node_modules/
-.env
->>>>>>> 4c3e5380c93f2905f5a1b8830d15f2d03bafdb5a
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
 # dependencies
 /node_modules
 
@@ -19,8 +14,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files
+# env files (names live in .env.example; values never get committed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -29,21 +25,11 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
+# old local Python setup and SQLite file from the Flask backend
+/backend/
+.venv/
 venv/
-env/
-ENV/
-build/lib/
-dist/
-*.egg-info/
-*.egg
-
-# database
+__pycache__/
 *.db
 *.sqlite
 *.sqlite3
@@ -54,7 +40,3 @@ dist/
 *.swp
 *.swo
 *~
-=======
-node_modules/
-.env
->>>>>>> 4c3e5380c93f2905f5a1b8830d15f2d03bafdb5a

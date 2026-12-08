@@ -163,7 +163,7 @@ export default function TestChatPage() {
         <div className="rounded-lg bg-blue-500/10 p-4">
           <h3 className="font-medium text-blue-500">Testing Instructions</h3>
           <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-blue-400">
-            <li>Make sure the Flask backend is running on port 5000</li>
+            <li>Check /api/health reads healthy (database and AI Gateway configured)</li>
             <li>Type a message in the input field above and press Enter or click Send</li>
             <li>You should receive a response from the AI assistant</li>
             <li>If you get an error, check the browser console for details</li>

@@ -1,462 +1,117 @@
-# Study Hub - AI Learning Assistant
+# Study Hub
 
-Study Hub is a comprehensive AI-powered learning platform designed to help students study more efficiently through personalized study materials generation, interactive quizzes, flashcards, and career development tools.
+Study Hub is a study app. You add a document (text, PDF, image or YouTube link), and it writes a summary, flashcards and a multiple choice quiz from it, and lets you chat with an AI assistant about it. It also has a study timetable builder, a library of your documents and a Career Connect section for jobs and companies.
 
-## Table of Contents
+The whole app runs on Vercel as one Next.js project: the pages, the API, the database and the AI calls.
 
-- [Overview](#overview)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-- [API Documentation](#api-documentation)
-- [Configuration](#configuration)
-- [Development](#development)
+## Stack
 
-## Overview
+| Part | What it uses |
+| --- | --- |
+| App and API | Next.js 15 App Router. The API is route handlers in `app/api/*`, running as Vercel Functions on Node.js |
+| Database | Neon Postgres from the Vercel Marketplace, queried with `@neondatabase/serverless` |
+| AI | AI SDK 7 (`ai`) through Vercel AI Gateway, default model `google/gemini-2.5-flash` |
+| Sign-in | NextAuth with Google, plus email sign-up kept in the browser (`contexts/auth-context.jsx`) |
+| UI | Tailwind CSS 4, shadcn/ui on Radix, Lucide icons |
+| Analytics | Vercel Analytics |
 
-Study Hub leverages AI (OpenRouter) to transform various learning materials into interactive study content. Users can create documents, chat with an AI assistant, and generate custom study materials including summaries, quizzes, flashcards, and more. The platform also includes career development tools, a personal library, and scheduling features.
+There is no separate backend server. The Flask and SQLite backend that used to live in `backend/` and run on Railway has been replaced by the routes in `app/api`.
 
-### Key Benefits
-
-- **Time-saving**: Generate study materials instantly from any source
-- **AI-powered**: Uses OpenRouter for cloud-based AI processing
-- **Interactive learning**: Quizzes, flashcards, and practice tests
-- **Career integration**: Career path guidance and job opportunities
-- **Personalized scheduling**: Built-in timetable management
-- **Privacy-focused**: Local data storage with SQLite database
-
-## Features
-
-### Core Features
-
-1. **Document Processing**
-   - Create and manage text documents
-   - AI-generated summaries
-   - Automatic quiz generation
-   - Flashcard creation from content
-   - Chat about document content
-
-2. **Study Tools**
-   - Interactive quizzes with instant feedback
-   - Flashcard system for spaced repetition
-   - Practice tests
-   - Custom timetable creation
-
-3. **Library Management**
-   - Save and organize study materials
-   - Track learning progress
-   - Access historical documents
-
-4. **Career Development**
-   - Career path exploration
-   - Job opportunity matching
-   - Company information database
-   - Personal profile management
-
-5. **User Management**
-   - User authentication (signup/login)
-   - Password recovery
-   - Profile management
-
-### AI Chat Assistant
-- Real-time conversational AI
-- Streaming responses for immediate feedback
-- Context-aware conversations based on documents
-- History tracking
-
-## Tech Stack
-
-### Frontend
-- **Framework**: Next.js 15.5.4 (App Router)
-- **UI Components**: Radix UI (shadcn/ui)
-- **Styling**: Tailwind CSS v4
-- **Icons**: Lucide React
-- **Form Handling**: React Hook Form + Zod
-- **State Management**: React Context (Auth)
-- **Charts**: Recharts
-- **AI Integration**: Vercel AI SDK
-
-### Backend
-- **Framework**: Flask 3.0
-- **Database**: SQLite
-- **AI**: OpenRouter API (Cloud-based LLM)
-- **API**: RESTful endpoints with Flask
-- **Authentication**: Custom email/password implementation
-- **Real-time Communication**: Streaming responses
-
-### Development Tools
-- **Languages**: TypeScript (Frontend), Python (Backend)
-- **Package Manager**: pnpm (Frontend), pip (Backend)
-- **Build Tool**: Next.js build system
-- **Deployment**: Vercel-ready (Frontend), Standalone (Backend)
-- **Analytics**: Vercel Analytics
-
-### Key Dependencies
-
-**Frontend**:
-- `ai`: AI SDK for streaming integration
-- `next-auth`: Authentication handling
-- `react-hook-form`: Form state management
-- `recharts`: Data visualization
-- `zod`: Runtime type validation
-- `date-fns`: Date manipulation
-- `lucide-react`: Icon library
-
-**Backend**:
-- `Flask`: Web framework
-- `requests`: HTTP client for API calls
-- `flask-cors`: Cross-origin resource sharing
-- `gunicorn`: WSGI HTTP Server
-
-## Project Structure
+## Project layout
 
 ```
-study-hub/
-├── app/
-│   ├── api/
-│   │   ├── auth/[...nextauth]/       # Authentication callbacks
-│   │   ├── chat/                     # Chat streaming endpoint
-│   │   ├── documents/                # Document management APIs
-│   │   ├── generate-flashcards/      # Flashcard generation
-│   │   ├── generate-quiz/            # Quiz generation
-│   │   └── generate-summary/         # Document summarization
-│   ├── career-connect/               # Career development feature
-│   │   ├── companies/page.jsx        # Company directory
-│   │   ├── jobs/page.jsx             # Job listings
-│   │   ├── profile/page.jsx          # User career profile
-│   │   └── page.jsx                  # Career hub main page
-│   ├── chat/                         # Chat interface
-│   │   ├── [id]/page.jsx             # Document-specific chat
-│   │   └── new/page.jsx              # New chat interface
-│   ├── documents/[id]/page.jsx       # Document viewer & study tools
-│   ├── forgot-password/page.jsx      # Password recovery
-│   ├── how-to-use/page.jsx           # User guide
-│   ├── library/page.jsx              # Saved materials library
-│   ├── login/page.jsx                # Login page
-│   ├── practice-tests/page.jsx       # Practice test interface
-│   ├── signup/page.jsx               # Registration page
-│   ├── test-chat/page.jsx            # Chat testing
-│   ├── timetable/                    # Schedule management
-│   │   ├── view/page.jsx             # Timetable viewer
-│   │   └── page.jsx                  # Timetable creator
-│   ├── layout.jsx                    # Root layout with sidebar
-│   └── page.jsx                      # Home/landing page
-├── backend/
-│   ├── app.py                        # Flask application
-│   ├── database.py                   # Database layer
-│   ├── init_db.py                    # Database initialization
-│   ├── requirements.txt              # Python dependencies
-│   └── run.sh                        # Startup script
-├── components/
-│   ├── ui/                           # shadcn/ui components
-│   ├── sidebar.jsx                   # Navigation sidebar
-│   ├── theme-provider.jsx            # Theme management
-│   └── (other components)
-├── contexts/
-│   └── auth-context.jsx              # Authentication context
-├── hooks/
-│   ├── use-mobile.js                 # Mobile detection
-│   └── use-toast.js                  # Toast notifications
-├── lib/
-│   ├── api.js                        # API client utilities
-│   └── utils.js                      # Utility functions
-└── package.json                      # Frontend dependencies
+app/
+  api/                    server routes (Vercel Functions)
+    chat/                 streaming chat, chat history, save message
+    documents/            list, create, read, update, delete
+    generate-flashcards/  generate-quiz/  generate-summary/  generate-timetable/
+    timetables/           jobs/saved/  health/  auth/[...nextauth]/
+  library/  documents/[id]/  chat/  timetable/  career-connect/  ...   pages
+components/               shared UI and shadcn/ui components
+contexts/auth-context.jsx sign-in state
+db/migrations/            numbered SQL migrations (001_init.sql)
+lib/
+  db.js                   Neon client (getSql) and id parsing
+  ai.js                   model setting for AI Gateway
+  http.js                 JSON response helpers
+  api.js                  browser helpers that call /api
+scripts/migrate.mjs       applies migrations and runs their check queries
 ```
 
-## Getting Started
+## Getting started
 
-### Prerequisites
+You need Node.js 22 or later, pnpm, and access to the Vercel project.
 
-- Node.js 18+ or higher
-- Python 3.8+ or higher
-- pnpm package manager
-- SQLite (usually included with Python)
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd study-hub
-   ```
-
-2. **Install frontend dependencies**
-   ```bash
-   pnpm install
-   ```
-
-3. **Install backend dependencies**
-   ```bash
-   cd backend
-   pip install -r requirements.txt
-   python init_db.py
-   cd ..
-   ```
-
-4. **Set up environment variables**
-   Create a `.env.local` file in the root directory:
-   ```env
-   # OpenRouter Configuration
-   OPENROUTER_API_KEY=your-openrouter-api-key
-   
-   # Backend API URL
-   NEXT_PUBLIC_API_URL=http://localhost:5000/api
-   ```
-
-5. **Run the development servers**
-
-   Start the backend server (in the backend directory):
-   ```bash
-   # Windows
-   START.bat
-   
-   # Unix-like systems
-   ./backend/run.sh
-   ```
-
-   Start the frontend development server (in the root directory):
-   ```bash
-   pnpm dev
-   ```
-
-6. **Access the application**
-   Open [http://localhost:3000](http://localhost:3000) in your browser
-
-### Build for Production
-
-Frontend:
 ```bash
-pnpm run build
-pnpm start
+pnpm install
+npx vercel link
+npx vercel env pull .env.local --yes
+pnpm db:migrate
+pnpm dev
 ```
 
-Backend:
-```bash
-# In backend directory
-gunicorn -w 4 -b 0.0.0.0:5000 app:app
-```
+The app runs at http://localhost:3000. Open http://localhost:3000/api/health to check that the database and AI Gateway are set up; it returns `"status": "healthy"` when both are.
 
-## API Documentation
+`vercel env pull` writes `DATABASE_URL` from the Neon integration and a `VERCEL_OIDC_TOKEN` that AI Gateway accepts. That token lasts 12 hours, so pull again when chat stops answering, or put an `AI_GATEWAY_API_KEY` in `.env.local` instead.
 
-### Endpoints
+If the Vercel project has no database yet, add one with `npx vercel install neon` (or Storage in the Vercel dashboard), then pull the env again.
 
-#### 1. Chat API
-**Endpoint**: `POST /api/chat`
+## Environment variables
 
-Generate real-time chat responses with streaming.
+`.env.example` lists every name. Values never go in git.
 
-**Request**
-```typescript
-{
-  messages: Array<{
-    role: "user" | "assistant"
-    content: string
-  }>
-}
-```
+| Name | Where it comes from |
+| --- | --- |
+| `DATABASE_URL` | Set by the Neon integration on the Vercel project |
+| `AI_GATEWAY_API_KEY` | Only needed locally if you don't use `vercel env pull`. On Vercel the project's OIDC token is used |
+| `AI_MODEL` | Optional. Any AI Gateway model id, default `google/gemini-2.5-flash` |
+| `NEXTAUTH_URL` | The site URL, `http://localhost:3000` locally |
+| `NEXTAUTH_SECRET` | A random string; must be set on Vercel |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth client, see `GOOGLE_OAUTH_SETUP.md` |
 
-**Response**: Server-sent event stream with text chunks
+## Database
 
-**Example**
-```javascript
-const response = await fetch('/api/chat', {
-  method: 'POST',
-  body: JSON.stringify({
-    messages: [{ role: 'user', content: 'Explain photosynthesis' }]
-  })
-})
-```
+The schema is in `db/migrations/`. Each file is numbered and safe to run twice, and each has a `-- check:` query that must read true after it runs. `pnpm db:migrate` applies the pending files in order and records them in `schema_migrations`; `pnpm db:migrate:dry` lists what would run without changing anything. To change the schema, add the next number (for example `002_add_folders.sql`). Never edit a migration that has already run.
 
-#### 2. Generate Quiz
-**Endpoint**: `POST /api/generate-quiz`
+Apply a migration to the production database before deploying code that reads it. See `DATABASE.md` for the tables.
 
-Generate multiple-choice quiz questions from document content.
+## API
 
-**Request**
-```typescript
-{
-  documentId: number      // Document ID
-  documentTitle: string   // Document title
-  documentContent: string // Document content
-}
-```
+All routes live under `/api`. `BACKEND_API.md` has the request and response shapes.
 
-**Response**
-```typescript
-{
-  questions: Array<{
-    question: string
-    options: string[]
-    correctAnswer: number
-  }>
-}
-```
+| Route | Methods | Does |
+| --- | --- | --- |
+| `/api/chat` | POST | Streams the assistant's reply as lines of `0:"text"` |
+| `/api/chat/history/[documentId]` | GET | Saved chat messages for a document |
+| `/api/chat/save` | POST | Saves one chat message |
+| `/api/generate-summary` | POST | Summary of a document, cached per document |
+| `/api/generate-flashcards` | POST | Flashcards, cached per document |
+| `/api/generate-quiz` | POST | Multiple choice quiz, cached per document |
+| `/api/generate-timetable` | POST | AI study timetable |
+| `/api/documents` | GET, POST | List a user's documents, create one |
+| `/api/documents/[id]` | GET, PUT, DELETE | Read, update, delete one document |
+| `/api/timetables` | GET, POST | Saved timetables |
+| `/api/jobs/saved` | GET, POST | Saved jobs |
+| `/api/jobs/saved/[id]` | DELETE | Remove a saved job |
+| `/api/health` | GET | Database and AI setup status |
+| `/api/auth/[...nextauth]` | GET, POST | Google sign-in |
 
-#### 3. Generate Flashcards
-**Endpoint**: `POST /api/generate-flashcards`
+## Deploying
 
-Create flashcard pairs for spaced repetition learning.
+Push to the Git repository connected to the Vercel project and Vercel builds and deploys it. `npx vercel deploy` works too. Run `pnpm db:migrate` against production first when a deploy includes a new migration.
 
-**Request**
-```typescript
-{
-  documentId: number      // Document ID
-  documentTitle: string   // Document title
-  documentContent: string // Document content
-}
-```
+## Scripts
 
-**Response**
-```typescript
-{
-  flashcards: Array<{
-    question: string
-    answer: string
-  }>
-}
-```
+| Command | Does |
+| --- | --- |
+| `pnpm dev` | Local dev server |
+| `pnpm build` | Production build |
+| `pnpm start` | Serve the production build |
+| `pnpm db:migrate` | Apply pending migrations and run their checks |
+| `pnpm db:migrate:dry` | List pending migrations, change nothing |
 
-#### 4. Generate Summary
-**Endpoint**: `POST /api/generate-summary`
+## Known limits
 
-Generate a concise summary of the provided document content.
+Vercel Functions accept request bodies up to 4.5 MB. PDFs and images are still sent to `/api/documents` as base64 inside JSON, so a file over roughly 3 MB fails to save. Moving uploads to Vercel Blob would remove that limit.
 
-**Request**
-```typescript
-{
-  documentId: number      // Document ID
-  documentTitle: string   // Document title
-  documentContent: string // Document content
-}
-```
-
-**Response**
-```typescript
-{
-  summary: string
-}
-```
-
-#### 5. Document Management
-**Endpoints**:
-- `GET /api/documents?user_id={id}` - Get all documents for a user
-- `POST /api/documents` - Create a new document
-- `GET /api/documents/{id}` - Get a specific document
-- `PUT /api/documents/{id}` - Update a document
-- `DELETE /api/documents/{id}?user_id={id}` - Delete a document
-
-#### 6. User Management
-**Endpoints**:
-- `POST /api/users/register` - Register a new user
-- `POST /api/users/login` - Authenticate a user
-
-#### 7. Timetable Management
-**Endpoints**:
-- `GET /api/timetables?user_id={id}` - Get all timetables for a user
-- `POST /api/timetables` - Create a new timetable
-
-#### 8. Career Connect
-**Endpoints**:
-- `GET /api/jobs/saved?user_id={id}` - Get saved jobs for a user
-- `POST /api/jobs/saved` - Save a job
-- `DELETE /api/jobs/saved/{id}?user_id={id}` - Delete a saved job
-
-## Configuration
-
-### Environment Variables
-
-**Frontend** (`.env.local`):
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `OPENROUTER_API_KEY` | OpenRouter API key | Required |
-| `NEXT_PUBLIC_API_URL` | Backend API URL | `http://localhost:5000/api` |
-
-**Backend** (`.env`):
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `OPENROUTER_API_KEY` | OpenRouter API key | Required |
-| `OPENROUTER_MODEL` | OpenRouter model to use | `google/gemini-2.0-flash-exp:free` |
-| `PORT` | Server port | `5000` |
-| `FLASK_ENV` | Environment mode | `development` |
-
-### Design System
-
-The application uses a CSS custom properties system for consistent theming:
-
-**Key Colors**
-- **Primary**: `--primary` - Main brand color
-- **Background**: `--background` - Page background
-- **Foreground**: `--foreground` - Text color
-- **Border**: `--border` - Border color
-- **Card**: `--card` - Card container color
-
-**Dark Mode**
-Dark mode is automatically applied when the `.dark` class is added to the `html` element. All colors are designed with proper contrast for accessibility.
-
-## Development
-
-### Scripts
-
-Frontend:
-- `pnpm dev` - Start development server
-- `pnpm build` - Build for production
-- `pnpm start` - Run production server
-- `pnpm lint` - Run ESLint
-
-Backend:
-- `python app.py` - Start development server
-- `./run.sh` - Start server (Unix)
-- `run.bat` - Start server (Windows)
-
-### Code Organization
-
-- **Pages**: User-facing routes in `/app`
-- **API Routes**: Server endpoints in `/app/api`
-- **Components**: Reusable UI components in `/components`
-- **Contexts**: React Context providers in `/contexts`
-- **Hooks**: Custom React hooks in `/hooks`
-- **Utils**: Utility functions in `/lib`
-- **Backend**: Flask application in `/backend`
-
-### Best Practices
-
-1. Use TypeScript for type safety
-2. Follow the existing component structure
-3. Use Tailwind CSS for styling
-4. Create reusable components in `/components`
-5. Use React Context for global state
-6. Implement proper error handling in API routes
-7. Add loading states for async operations
-
-### Adding New Pages
-
-1. Create a new directory in `/app`
-2. Add `page.jsx` file
-3. Import necessary components
-4. Follow the existing layout pattern
-
-### Adding New API Endpoints
-
-1. Create a directory in `/app/api`
-2. Add `route.js` file with your handler
-3. Use OpenRouter for AI features
-4. Implement proper error handling
-5. Return JSON responses
-
-## Future Enhancements
-
-- Enhanced analytics and progress tracking
-- Advanced collaboration features
-- Mobile app versions
-- Integration with external learning platforms
-- Additional AI models and providers
-- Community features and content sharing
-
-## License
-
-Private - All rights reserved
-
-## Support
-
-For issues, questions, or suggestions, please open an issue in the repository.
+The API trusts the `user_id` the browser sends, as the old backend did. Anyone who knows a document id can read it. Checking the signed-in user on the server needs email sign-up to move from the browser to the server first.

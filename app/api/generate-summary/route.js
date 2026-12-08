@@ -1,27 +1,43 @@
-import { NextResponse } from "next/server"
+import { generateText } from "ai"
+import { MODEL, clip } from "@/lib/ai"
+import { getSql, toDbId } from "@/lib/db"
+import { json, readJson, serverError } from "@/lib/http"
 
-const FLASK_API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'
+export const maxDuration = 60
 
-export async function POST(req) {
+export async function POST(request) {
   try {
-    const { documentId, documentTitle, documentContent } = await req.json()
+    const body = (await readJson(request)) ?? {}
+    const title = body.documentTitle || "the document"
+    const docId = toDbId(body.documentId)
+    const sql = getSql()
 
-    const response = await fetch(`${FLASK_API_URL}/generate-summary`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        documentId,
-        documentTitle,
-        documentContent,
-      }),
+    if (docId) {
+      const cached = await sql`SELECT content FROM summaries WHERE document_id = ${docId} ORDER BY created_at DESC, id DESC LIMIT 1`
+      if (cached.length > 0) return json({ summary: cached[0].content })
+    }
+
+    let prompt = `Create a comprehensive summary of the following document: "${title}"`
+    const content = clip(body.documentContent, 3000)
+    if (content) prompt += `\n\nDocument content:\n${content}`
+    prompt += "\n\nInclude key points, main concepts, and important takeaways. Format it in a clear, easy-to-read way with bullet points or sections."
+
+    const { text } = await generateText({
+      model: MODEL,
+      instructions: "You are a helpful study assistant that creates concise, informative summaries of educational content.",
+      prompt,
     })
 
-    const data = await response.json()
-    return NextResponse.json(data)
+    if (docId && text) {
+      await sql.transaction([
+        sql`DELETE FROM summaries WHERE document_id = ${docId}`,
+        sql`INSERT INTO summaries (document_id, content)
+            SELECT id, ${text} FROM documents WHERE id = ${docId}`,
+      ])
+    }
+
+    return json({ summary: text })
   } catch (error) {
-    console.error("Error generating summary:", error)
-    return NextResponse.json({ error: "Failed to generate summary" }, { status: 500 })
+    return serverError("Generating summary", error)
   }
 }

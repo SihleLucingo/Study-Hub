@@ -98,7 +98,7 @@ export default function DocumentPage({ params }) {
           id: documentId,
           title: "Document Not Available",
           type: "text",
-          content: "Backend server is not responding. Please make sure the Flask backend is running (run START.bat).",
+          content: "The server did not return this document. Please try again.",
           uploadDate: new Date().toISOString(),
         })
         return
@@ -140,7 +140,7 @@ export default function DocumentPage({ params }) {
         id: documentId,
         title: "Error Loading Document",
         type: "text",
-        content: "Failed to load document. Please make sure the Flask backend is running (run START.bat).",
+        content: "Failed to load document. Please try again.",
         uploadDate: new Date().toISOString(),
       })
     }

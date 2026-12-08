@@ -122,12 +122,7 @@ export default function ChatPage({ params }) {
       const errorMessage = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: `❌ ${error.message}
-
-Please check:
-1. Is the Flask backend running? Run START.bat or start it manually.
-2. Is it running on port 5000?
-3. Check the console for more details.`,
+        content: `Sorry, something went wrong: ${error.message}. Please try again.`,
       }
       setMessages((prev) => [...prev, errorMessage])
     } finally {

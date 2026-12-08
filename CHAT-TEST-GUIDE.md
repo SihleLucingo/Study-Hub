@@ -1,136 +1,52 @@
-# Study Hub - Chat Test Guide
+# Testing chat
 
-This guide will help you verify that the chat functionality is working correctly with the new API key.
+Chat runs in the Next.js route handler at `app/api/chat/route.js`. It calls the model through Vercel AI Gateway and streams the answer back as plain text lines in the form `0:"chunk"\n`. There is no separate backend to start.
 
-## 📋 Prerequisites
+## Before you test
 
-Before testing, make sure:
-
-1. **Backend is running** on port 5000
-2. **Frontend is running** on port 3000
-3. **API key is correctly configured** in `backend/.env`
-
-## 🚀 Quick Test (Recommended)
-
-### Option 1: Python Test Script
-
-Run the test script to verify the API key and backend:
+You need a linked Vercel project and a local `.env.local`:
 
 ```bash
-python test_chat.py
+pnpm install
+npx vercel link
+npx vercel env pull .env.local --yes
+pnpm db:migrate
+pnpm dev
 ```
 
-Expected output:
-```
-✅ Using API key: sk-or-v1-645693...48cd0f
-📤 Sending test message to OpenRouter API...
-✅ Response received: Hello! I'm the Study Hub test assistant...
-✅ Backend health: healthy
-✅ API status: running
-🎉 All tests passed! Chat should work correctly.
-```
+`vercel env pull` writes `DATABASE_URL` and a `VERCEL_OIDC_TOKEN` that the AI Gateway accepts locally. The token expires after 12 hours; pull again when it does, or set `AI_GATEWAY_API_KEY` instead.
 
-### Option 2: Test Page
+## 1. Check the health route
 
-Visit the test page in your browser:
+Open http://localhost:3000/api/health. It checks the database and the AI configuration without calling a model.
 
-http://localhost:3000/test-chat
+A working setup returns status 200:
 
-1. Type a message in the input field
-2. Press Enter or click Send
-3. Wait for the AI response
-
-Expected behavior:
-- Message appears on the right (user message)
-- Loading spinner appears
-- AI response appears on the left
-- No errors in the browser console
-
-## 🔧 Manual Verification
-
-### Check API Key Configuration
-
-Verify the API key in `backend/.env`:
-
-```
-OPENROUTER_API_KEY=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
-OPENROUTER_MODEL=google/gemini-2.0-flash-exp:free
-```
-
-### Check Backend Health
-
-Visit: http://localhost:5000/api/health
-
-Expected response:
 ```json
 {
   "status": "healthy",
-  "api": "OpenRouter",
-  "api_status": "running",
-  "model": "google/gemini-2.0-flash-exp:free",
-  "database": "connected"
+  "database": "connected",
+  "ai": { "provider": "Vercel AI Gateway", "model": "google/gemini-2.5-flash", "auth": "configured" },
+  "timestamp": "..."
 }
 ```
 
-### Check Frontend Environment
+Any other result returns status 503. `"database": "not configured"` means `DATABASE_URL` is missing, and `"unreachable"` means it is set but the connection failed. `"auth": "not configured"` means neither `AI_GATEWAY_API_KEY` nor `VERCEL_OIDC_TOKEN` is set. The model shown is `AI_MODEL` if you set it.
 
-Verify `NEXT_PUBLIC_API_URL` in `.env.local`:
+## 2. Send a message on the test page
 
-```
-NEXT_PUBLIC_API_URL=http://localhost:5000/api
-```
+Open http://localhost:3000/test-chat, type a message and press Enter. Your message shows on the right and the answer streams in on the left.
 
-## 🐛 Troubleshooting
+If the model call fails partway, the stream ends with "Sorry, the AI service could not answer just now. Please try again." The real error is in the terminal running `pnpm dev` (or in the Vercel function logs on a deployment), logged as `[api] chat stream:`.
 
-### Common Issues and Solutions
+## 3. Try the real chat pages
 
-**Issue**: "Cannot connect to backend server"
-**Solution**: 
-- Make sure Flask backend is running
-- Check if port 5000 is in use
-- Run `START.bat` or `backend/run.bat`
+Open http://localhost:3000/chat/new, or open a document from the library and chat about it. Messages on a saved document go to `POST /api/chat/save` and load again from `GET /api/chat/history/[documentId]`.
 
-**Issue**: "API key invalid" or "Authentication failed"
-**Solution**:
-- Verify API key in `backend/.env`
-- Check for typos
-- Ensure the key has not expired
+## When it does not work
 
-**Issue**: "Rate limit exceeded"
-**Solution**:
-- Wait a few minutes and try again
-- The free tier has rate limits
+A 400 from `/api/chat` means the request had no `messages` array or no message text. Check what the page sends.
 
-**Issue**: No response from AI
-**Solution**:
-- Check browser console for errors
-- Verify internet connection
-- Check backend terminal for errors
+If health reports AI auth as configured but every answer fails, the OIDC token has probably expired. Run `npx vercel env pull .env.local --yes` again and restart `pnpm dev`.
 
-## ✅ Success Criteria
-
-The chat is working correctly if:
-
-1. ✅ Python test script passes
-2. ✅ Test page receives AI responses
-3. ✅ No errors in browser console
-4. ✅ Backend health check shows "healthy"
-5. ✅ Regular chat pages work (http://localhost:3000/chat/new)
-
-## 🎉 You're Done!
-
-If all tests pass, the chat functionality is working correctly with the new API key!
-
-You can now:
-- Use the chat feature in documents
-- Create new chats
-- Ask questions and get AI responses
-- Enjoy all Study Hub features
-
----
-
-**Need Help?**
-- Check browser console (F12) for errors
-- Check backend terminal for logs
-- Verify all servers are running
-- Contact support if issues persist
+If health reports the database as unreachable, check that the Neon integration is connected to the Vercel project and that you pulled env after connecting it.

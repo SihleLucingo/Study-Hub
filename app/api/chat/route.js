@@ -1,54 +1,59 @@
-export const maxDuration = 30
+import { streamText } from "ai"
+import { MODEL } from "@/lib/ai"
+import { badRequest, readJson } from "@/lib/http"
 
-const FLASK_API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'
+export const maxDuration = 60
 
-export async function POST(req) {
-  try {
-    const { messages } = await req.json()
+const INSTRUCTIONS =
+  "You are a helpful AI assistant for Study Hub, an AI-powered learning platform. Help users understand their documents, answer questions, and provide study assistance. Be friendly, concise, and educational."
 
-    if (!messages || !Array.isArray(messages)) {
-      return new Response(JSON.stringify({ error: "Invalid request body" }), { 
-        status: 400,
-        headers: { 'Content-Type': 'application/json' }
-      })
-    }
-
-    // Forward request to Flask backend
-    const response = await fetch(`${FLASK_API_URL}/chat`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ messages }),
-    })
-
-    if (!response.ok) {
-      const errorText = await response.text()
-      console.error('[v0] Backend error:', errorText)
-      return new Response(JSON.stringify({ 
-        error: `Backend error: ${response.status} - ${errorText || 'Unknown error'}` 
-      }), { 
-        status: response.status,
-        headers: { 'Content-Type': 'application/json' }
-      })
-    }
-
-    // Return the streaming response from Flask
-    return new Response(response.body, {
-      headers: {
-        'Content-Type': 'text/plain',
-        'Transfer-Encoding': 'chunked',
-      },
-    })
-  } catch (error) {
-    console.error("[v0] Chat API error:", error)
-    const errorMessage = error.message.includes('ECONNREFUSED') 
-      ? 'Cannot connect to backend server. Please ensure the Flask backend is running on port 5000.'
-      : error.message || 'Internal server error'
-    
-    return new Response(JSON.stringify({ error: errorMessage }), { 
-      status: 500,
-      headers: { 'Content-Type': 'application/json' }
-    })
+// Streams plain text lines in the form `0:"chunk"\n`, which the chat pages parse.
+export async function POST(request) {
+  const body = await readJson(request)
+  const messages = body?.messages
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return badRequest("Invalid request body")
   }
+
+  const modelMessages = messages
+    .filter((m) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string" && m.content.trim())
+    .map(({ role, content }) => ({ role, content }))
+
+  if (modelMessages.length === 0) {
+    return badRequest("No message text to send")
+  }
+
+  let streamError = null
+  const result = streamText({
+    model: MODEL,
+    instructions: INSTRUCTIONS,
+    messages: modelMessages,
+    onError({ error }) {
+      streamError = error
+      console.error("[api] chat stream:", error)
+    },
+  })
+
+  const encoder = new TextEncoder()
+  const line = (text) => encoder.encode(`0:${JSON.stringify(text)}\n`)
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      try {
+        for await (const chunk of result.textStream) {
+          controller.enqueue(line(chunk))
+        }
+      } catch (error) {
+        streamError = streamError || error
+      }
+      if (streamError) {
+        controller.enqueue(line("Sorry, the AI service could not answer just now. Please try again."))
+      }
+      controller.close()
+    },
+  })
+
+  return new Response(stream, {
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+  })
 }

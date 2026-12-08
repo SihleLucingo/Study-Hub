@@ -88,7 +88,6 @@ export default function LibraryPage() {
       setDocuments(formattedDocs)
     } catch (error) {
       console.error("Error fetching documents:", error)
-      console.warn("Using fallback data. Make sure the Flask backend is running.")
       // Fallback to empty documents
       setDocuments([])
     } finally {

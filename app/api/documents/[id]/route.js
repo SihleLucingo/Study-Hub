@@ -1,92 +1,50 @@
-import { NextResponse } from 'next/server'
-
-const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api'
+import { getSql, toDbId } from "@/lib/db"
+import { badRequest, json, readJson, serverError } from "@/lib/http"
 
 export async function GET(request, { params }) {
+  const id = toDbId((await params).id)
+  if (!id) return json({ error: "Document not found" }, 404)
+
   try {
-    const { id } = await params
-    
-    const response = await fetch(`${BACKEND_URL}/documents/${id}`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    })
-
-    if (!response.ok) {
-      const error = await response.json()
-      return NextResponse.json(error, { status: response.status })
-    }
-
-    const data = await response.json()
-    return NextResponse.json(data)
+    const [document] = await getSql()`SELECT * FROM documents WHERE id = ${id}`
+    if (!document) return json({ error: "Document not found" }, 404)
+    return json({ document })
   } catch (error) {
-    console.error('[API] Error fetching document:', error)
-    return NextResponse.json(
-      { error: 'Failed to fetch document', details: error.message },
-      { status: 500 }
-    )
+    return serverError("Loading document", error)
   }
 }
 
 export async function PUT(request, { params }) {
+  const id = toDbId((await params).id)
+  if (!id) return json({ error: "Document not found" }, 404)
+  const body = await readJson(request)
+  if (!body) return badRequest("Invalid request body")
+
   try {
-    const { id } = await params
-    const body = await request.json()
-
-    const response = await fetch(`${BACKEND_URL}/documents/${id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-    })
-
-    if (!response.ok) {
-      const error = await response.json()
-      return NextResponse.json(error, { status: response.status })
-    }
-
-    const data = await response.json()
-    return NextResponse.json(data)
+    const rows = await getSql()`
+      UPDATE documents
+      SET title = COALESCE(${body.title || null}, title),
+          content = COALESCE(${body.content ?? null}, content),
+          updated_at = now()
+      WHERE id = ${id}
+      RETURNING id`
+    if (rows.length === 0) return json({ error: "Document not found" }, 404)
+    return json({ success: true, message: "Document updated successfully" })
   } catch (error) {
-    console.error('[API] Error updating document:', error)
-    return NextResponse.json(
-      { error: 'Failed to update document', details: error.message },
-      { status: 500 }
-    )
+    return serverError("Updating document", error)
   }
 }
 
 export async function DELETE(request, { params }) {
+  const id = toDbId((await params).id)
+  const userId = new URL(request.url).searchParams.get("user_id")
+  if (!userId) return badRequest("user_id is required")
+  if (!id) return json({ success: true })
+
   try {
-    const { id } = await params
-    const { searchParams } = new URL(request.url)
-    const userId = searchParams.get('user_id')
-
-    if (!userId) {
-      return NextResponse.json({ error: 'user_id is required' }, { status: 400 })
-    }
-
-    const response = await fetch(`${BACKEND_URL}/documents/${id}?user_id=${userId}`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    })
-
-    if (!response.ok) {
-      const error = await response.json()
-      return NextResponse.json(error, { status: response.status })
-    }
-
-    const data = await response.json()
-    return NextResponse.json(data)
+    await getSql()`DELETE FROM documents WHERE id = ${id} AND user_id = ${userId}`
+    return json({ success: true })
   } catch (error) {
-    console.error('[API] Error deleting document:', error)
-    return NextResponse.json(
-      { error: 'Failed to delete document', details: error.message },
-      { status: 500 }
-    )
+    return serverError("Deleting document", error)
   }
 }
